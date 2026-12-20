@@ -56,7 +56,10 @@ return;
 
 async Task DownloadMod(Uri? downloadUri, DirectoryInfo storagePath)
 {
-    var filename = HttpUtility.ParseQueryString(downloadUri?.Query ?? "").Get("dl") ?? downloadUri?.AbsolutePath ?? "";
+    // The mod DB used to serve CDN links with the name in a "dl" query parameter; it now serves
+    // /download/<id>/<file>.zip links without it. Keep only the file name: a rooted path is not a
+    // valid EnumerateFiles search pattern.
+    var filename = Path.GetFileName(HttpUtility.ParseQueryString(downloadUri?.Query ?? "").Get("dl") ?? downloadUri?.AbsolutePath ?? "");
     if (storagePath.EnumerateFiles(filename).Any())
     {
         Console.WriteLine($"File {filename} already exists.");
@@ -64,7 +67,7 @@ async Task DownloadMod(Uri? downloadUri, DirectoryInfo storagePath)
     }
     using var client = new HttpClient();
     using var response = await client.GetAsync(downloadUri);
-    await using var fileStream = File.Create(Path.Combine(storagePath.FullName, Path.GetFileName(filename)));
+    await using var fileStream = File.Create(Path.Combine(storagePath.FullName, filename));
     await response.Content.CopyToAsync(fileStream);
     Console.WriteLine($"Downloaded {filename}");
 }
